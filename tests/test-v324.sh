@@ -81,12 +81,12 @@ assert_failure "invalid client endpoint is rejected by local health validation" 
 client_connection_state() (
   local config_file="$1" log_text="$2"
   service_main_pid() { printf '4242'; }
-  journalctl() { printf '%s\\n' "$log_text"; }
+  journalctl() { printf '%s\n' "$log_text"; }
   client_control_channel_connected backhaul.service "$config_file"
 )
 assert_success "authenticated control-channel log marks the client connected" client_connection_state "$client_config" "control channel established successfully"
 assert_failure "a TCP socket without a successful handshake is not a connected tunnel" client_connection_state "$client_config" "attempting to establish a new tcpmux control channel connection"
-assert_failure "later control-channel failure clears stale connected log state" client_connection_state "$client_config" $'control channel established successfully\\nfailed to receive control channel response: EOF'
+assert_failure "later control-channel failure clears stale connected log state" client_connection_state "$client_config" $'control channel established successfully\nfailed to receive control channel response: EOF'
 assert_failure "no authenticated control-channel log remains disconnected" client_connection_state "$client_config" ""
 start_client_without_remote() (
   CONFIG_FILE="$1"
