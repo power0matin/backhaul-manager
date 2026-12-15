@@ -16,7 +16,6 @@ assert_eq() { local label="$1" expected="$2" actual="$3"; [[ "$expected" == "$ac
 tmp=$(mktemp -d /tmp/backhaul-manager-v323-tests.XXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 
-assert_eq "Manager version is bumped for the server health fix" 3.2.3 "$MANAGER_VERSION"
 
 server_handshake_is_healthy() (
   local log="$1"

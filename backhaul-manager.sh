@@ -7,7 +7,7 @@
 set -Eeuo pipefail
 umask 077
 
-readonly MANAGER_VERSION="3.2.3"
+readonly MANAGER_VERSION="3.2.4"
 readonly BACKHAUL_DIR="/opt/backhaul"
 readonly BACKHAUL_BIN="${BACKHAUL_DIR}/backhaul"
 readonly BASE_CONFIG_DIR="/root/backhaul"
@@ -1961,6 +1961,21 @@ client_control_channel_healthy() {
   '
 }
 
+# Report the live client-to-server control channel without making it a
+# prerequisite for a valid local service installation.
+client_control_channel_connected() {
+  local svc="$1" config_file="$2" pid endpoint
+  pid=$(service_main_pid "$svc") || return 1
+  endpoint=$(config_value_from_file "$config_file" remote_addr 2>/dev/null || true)
+  validate_endpoint "$endpoint" || return 1
+
+  # An established TCP socket is not proof of an authenticated Backhaul
+  # control channel: the token handshake can still fail after connect().
+  # Require the client's successful control-channel log state instead.
+  journalctl -u "$svc" "_PID=${pid}" -n 1000 --no-pager -o cat 2>/dev/null \
+    | client_control_channel_healthy
+}
+
 # Server-side forwarding listeners are created only after the foreign client
 # completes its authenticated control-channel handshake. A server with no
 # paired client is healthy when its control listener is active.
@@ -2079,13 +2094,11 @@ service_health_probe() {
   elif [[ "$role" == "client" ]]; then
     endpoint=$(config_value_from_file "$config_file" remote_addr 2>/dev/null || true)
     validate_endpoint "$endpoint" || return 1
-    port="${endpoint##*:}"; port="${port%]}"
-    protocol=$(control_protocol)
-    if check_connected_peer_for_pid "$port" "$protocol" "$pid"; then
-      return 0
-    fi
-    journalctl -u "$svc" "_PID=${pid}" -n 1000 --no-pager -o cat 2>/dev/null \
-      | client_control_channel_healthy
+
+    # Client service health is local: a configured remote endpoint does not
+    # need to be online during installation or while the two hosts are staged.
+    # Tunnel connectivity is reported separately by client_control_channel_connected.
+    return 0
   else
     return 1
   fi
@@ -2106,7 +2119,7 @@ verify_service_health() {
     sleep 1
     ((waited += 1))
   done
-  err "${svc} did not reach a healthy tunnel state within ${timeout_seconds}s."
+  err "${svc} did not reach a healthy local service state within ${timeout_seconds}s."
   journalctl -u "$svc" -n 40 --no-pager 2>/dev/null || true
   return 1
 }
@@ -3075,7 +3088,11 @@ start_and_verify_service() {
       info "Waiting for the foreign client; forwarding listeners are created after its control channel connects."
     fi
   else
-    ok "${SERVICE_NAME} is active and tunnel health is verified."
+    if client_control_channel_connected "$SERVICE_NAME" "$CONFIG_FILE"; then
+      ok "${SERVICE_NAME} is active and the client control channel is connected."
+    else
+      info "${SERVICE_NAME} is active; waiting for the Iran server. Configuration is saved and Backhaul will keep retrying."
+    fi
   fi
 }
 
@@ -4223,7 +4240,7 @@ sanitize_config_for_source() {
 }
 
 show_status() {
-  local version="not installed" active="inactive" enabled="disabled" tunnel="down" role transport address
+  local version="not installed" active="inactive" enabled="disabled" tunnel="down" role transport address pid
   local source_repo="not selected" service_binary="" binary_display="not installed" profile_count=0 legacy_count=0 profile
   if [[ -x "$BACKHAUL_BIN" ]]; then
     version=$(backhaul_binary_version "$BACKHAUL_BIN" 2>/dev/null || printf 'unknown')
@@ -4243,6 +4260,7 @@ show_status() {
     fi
   fi
 
+  role=$(config_role)
   if service_is_active; then
     if profile_service_references_config_file "$ACTIVE_PROFILE" "$CONFIG_FILE"; then
       if [[ "$service_binary" == "$BACKHAUL_BIN" ]]; then
@@ -4250,14 +4268,34 @@ show_status() {
       else
         active="active (legacy/unmanaged)"
       fi
-      if service_health_probe "$SERVICE_NAME" "$CONFIG_FILE"; then tunnel="healthy"; else tunnel="degraded/disconnected"; fi
+      if service_health_probe "$SERVICE_NAME" "$CONFIG_FILE"; then
+        case "$role" in
+          server*)
+            pid=$(service_main_pid "$SERVICE_NAME" 2>/dev/null || true)
+            if [[ -n "$pid" ]] && server_control_channel_healthy "$SERVICE_NAME" "$pid"; then
+              tunnel="connected"
+            else
+              tunnel="waiting for foreign client"
+            fi
+            ;;
+          client*)
+            if client_control_channel_connected "$SERVICE_NAME" "$CONFIG_FILE"; then
+              tunnel="connected"
+            else
+              tunnel="not connected (retrying)"
+            fi
+            ;;
+          *) tunnel="healthy" ;;
+        esac
+      else
+        tunnel="unhealthy"
+      fi
     else
       active="active (config mismatch)"
       tunnel="unknown (config mismatch)"
     fi
   fi
   systemctl is-enabled --quiet "$SERVICE_NAME" 2>/dev/null && enabled="enabled"
-  role=$(config_role)
   transport=$(config_value transport 2>/dev/null || true)
   refresh_profile_names
   for profile in "${PROFILE_NAMES[@]}"; do profile_exists "$profile" && ((profile_count += 1)); done
@@ -4326,9 +4364,9 @@ diagnose() {
     ok "Service is active."
     if [[ -f "$CONFIG_FILE" ]] && profile_service_references_config_file "$ACTIVE_PROFILE" "$CONFIG_FILE" \
         && service_health_probe "$SERVICE_NAME" "$CONFIG_FILE"; then
-      ok "Tunnel health is verified for the running service PID."
+      ok "Local service health is verified for the running service PID."
     else
-      err "Service is active, but the tunnel health check failed for its current PID."
+      err "Service is active, but its local health check failed for the current PID."
       ((failures += 1))
     fi
   else
@@ -4359,10 +4397,34 @@ diagnose() {
     endpoint=$(config_value bind_addr 2>/dev/null || true)
     port="${endpoint##*:}"
     port="${port%\"}"
-    if validate_port "$port" && check_listening_port "$port" "$protocol"; then ok "Control port ${port}/${protocol} is listening."; else warn "Configured control port does not appear to be listening."; ((warnings += 1)); fi
+    if validate_port "$port" && check_listening_port "$port" "$protocol"; then
+      ok "Control port ${port}/${protocol} is listening."
+      local server_pid
+      server_pid=$(service_main_pid "$SERVICE_NAME" 2>/dev/null || true)
+      if [[ -n "$server_pid" ]] && server_control_channel_healthy "$SERVICE_NAME" "$server_pid"; then
+        ok "The foreign client has authenticated and the control channel is connected."
+      else
+        warn "The control listener is ready; waiting for the foreign client. This is a valid pre-connection state."
+        ((warnings += 1))
+      fi
+    else
+      warn "Configured control port does not appear to be listening."
+      ((warnings += 1))
+    fi
   elif [[ "$role" == client* ]]; then
     endpoint=$(config_value remote_addr 2>/dev/null || true)
-    if [[ -n "$endpoint" ]]; then ok "Remote endpoint configured: ${endpoint}"; else warn "Remote endpoint could not be read."; ((warnings += 1)); fi
+    if [[ -n "$endpoint" ]]; then
+      ok "Remote endpoint configured: ${endpoint}"
+      if service_is_active && client_control_channel_connected "$SERVICE_NAME" "$CONFIG_FILE"; then
+        ok "Authenticated control channel is connected."
+      else
+        warn "Client service is installed and will retry, but no authenticated control channel is established yet. Check endpoint, token, transport, and firewall if this persists."
+        ((warnings += 1))
+      fi
+    else
+      warn "Remote endpoint could not be read."
+      ((warnings += 1))
+    fi
   fi
 
   if (( failures > 0 )); then
