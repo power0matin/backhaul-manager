@@ -86,9 +86,12 @@ if grep -Eq '25010|25011|45099' "$integration_test"; then fail "integration test
 grep -Fq 'LINK_TEST_ECHO_OFFSET' "$ROOT_DIR/backhaul-manager.sh" || fail "port availability checks include echo listener"
 [[ ! -e "$ROOT_DIR/shell.yml" ]] || fail "obsolete root-level workflow remains beside .github/workflows/shell.yml"
 
-# Quick-start documentation offers a pinned release command and an explicit development command.
+# Quick-start documentation must pin the release matching the Manager runtime version.
+expected_manager_version=$(sed -n 's/^readonly MANAGER_VERSION="\\([^"]*\\)"/\\1/p' "$ROOT_DIR/backhaul-manager.sh")
+[[ "$expected_manager_version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || fail "Manager version is missing or invalid"
+pinned_release_url="https://raw.githubusercontent.com/power0matin/backhaul-manager/v${expected_manager_version}/backhaul-manager.sh"
 for readme in README.md README.fa.md; do
-  grep -Fq 'https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.3/backhaul-manager.sh' "$ROOT_DIR/$readme" || fail "$readme is missing the pinned v3.2.3 command"
+  grep -Fq "$pinned_release_url" "$ROOT_DIR/$readme" || fail "$readme is missing the pinned v${expected_manager_version} command"
   grep -Fq 'https://raw.githubusercontent.com/power0matin/backhaul-manager/main/backhaul-manager.sh' "$ROOT_DIR/$readme" || fail "$readme is missing the development command"
   grep -Fq 'bash <(curl -fsSL' "$ROOT_DIR/$readme" || fail "$readme is missing the one-command quick start"
   if grep -Fq 'curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/main/backhaul-manager.sh | sudo bash' "$ROOT_DIR/$readme"; then fail "$readme still pipes the download directly into sudo bash"; fi
