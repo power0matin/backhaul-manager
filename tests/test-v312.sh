@@ -87,8 +87,8 @@ grep -Fq 'LINK_TEST_ECHO_OFFSET' "$ROOT_DIR/backhaul-manager.sh" || fail "port a
 [[ ! -e "$ROOT_DIR/shell.yml" ]] || fail "obsolete root-level workflow remains beside .github/workflows/shell.yml"
 
 # Quick-start documentation must pin the release matching the Manager runtime version.
-expected_manager_version=$(sed -n 's/^readonly MANAGER_VERSION="\\([^"]*\\)"/\\1/p' "$ROOT_DIR/backhaul-manager.sh")
-[[ "$expected_manager_version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || fail "Manager version is missing or invalid"
+expected_manager_version=$(sed -n 's/^readonly MANAGER_VERSION="\([^"]*\)"/\1/p' "$ROOT_DIR/backhaul-manager.sh")
+[[ "$expected_manager_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Manager version is missing or invalid"
 pinned_release_url="https://raw.githubusercontent.com/power0matin/backhaul-manager/v${expected_manager_version}/backhaul-manager.sh"
 for readme in README.md README.fa.md; do
   grep -Fq "$pinned_release_url" "$ROOT_DIR/$readme" || fail "$readme is missing the pinned v${expected_manager_version} command"
