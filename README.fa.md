@@ -36,7 +36,7 @@ Backhaul Manager هر دو سمت یک تانل معکوس Backhaul را تنظ�
 
 این پروژه از [`power0matin/Backhaul`](https://github.com/power0matin/Backhaul) و نسخه بالادستی [`Musixal/Backhaul`](https://github.com/Musixal/Backhaul) پشتیبانی می‌کند. می‌توان آن را در کنار Xray، V2Ray، Marzban، 3x-ui/Sanaei، Hiddify و ابزارهای مشابه به کار برد، اما **خود این Manager تنظیمات آن برنامه‌ها را انجام نمی‌دهد**.
 
-> **نکته امنیتی:** برای نصب و مدیریت سرویس به دسترسی root نیاز است. دستور پیشنهادی شروع سریع به Release ثابت `v3.2.2` متصل است، اما اسکریپت‌های Release امضای رمزنگاری‌شده ندارند؛ پیش از اجرای کد دانلودشده با دسترسی root، آن را بررسی کنید. دستور اختیاری شاخه `main` به نسخه مشخصی پین نشده و ممکن است تغییرات منتشرنشده داشته باشد. Manager هیچ قانون فایروالی را خودکار تغییر نمی‌دهد.
+> **نکته امنیتی:** برای نصب و مدیریت سرویس به دسترسی root نیاز است. دستور پیشنهادی شروع سریع به Release ثابت `v3.2.4` متصل است، اما اسکریپت‌های Release امضای رمزنگاری‌شده ندارند؛ پیش از اجرای کد دانلودشده با دسترسی root، آن را بررسی کنید. دستور اختیاری شاخه `main` به نسخه مشخصی پین نشده و ممکن است تغییرات منتشرنشده داشته باشد. Manager هیچ قانون فایروالی را خودکار تغییر نمی‌دهد.
 
 ## فهرست
 
@@ -94,10 +94,10 @@ Manager ابزارهای اجباری را بررسی می‌کند و در صو
 
 ### اجرای یک‌دستوری (پیشنهادی)
 
-این دستور را در یک shell با دسترسی `root` اجرا کنید. دستور، Release ثابت `v3.2.2` را دریافت می‌کند و منوی تعاملی Backhaul Manager را باز می‌کند:
+این دستور را در یک shell با دسترسی `root` اجرا کنید. دستور، Release ثابت `v3.2.4` را دریافت می‌کند و منوی تعاملی Backhaul Manager را باز می‌کند:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.3/backhaul-manager.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.4/backhaul-manager.sh)
 ```
 
 اگر با کاربر عادی وارد شده‌اید، ابتدا یک shell با دسترسی root باز کنید:
@@ -108,7 +108,7 @@ sudo -i
 
 این دستور فقط منوی Manager را اجرا می‌کند؛ **Backhaul را خودکار نصب نمی‌کند و تانلی هم پیکربندی نمی‌کند**. برای تنظیم سمت ایران گزینه **1** و برای تنظیم کلاینت سمت خارج گزینه **2** را انتخاب کنید. گزینه **11** برای نصب یا به‌روزرسانی دستور سراسری اختیاری `backhaul-manager` است.
 
-> این دستور به نسخه `v3.2.2` پین شده و به‌صورت خودکار به Releaseهای بعدی تغییر نمی‌کند. اسکریپت دانلودشده بلافاصله اجرا می‌شود و پیش از آن بررسی محلی یا syntax check انجام نمی‌شود. Release امضای رمزنگاری‌شده ندارد؛ اگر به منبع کاملاً اعتماد ندارید، ابتدا اسکریپت را بررسی کنید.
+> این دستور به نسخه `v3.2.4` پین شده و به‌صورت خودکار به Releaseهای بعدی تغییر نمی‌کند. اسکریپت دانلودشده بلافاصله اجرا می‌شود و پیش از آن بررسی محلی یا syntax check انجام نمی‌شود. Release امضای رمزنگاری‌شده ندارد؛ اگر به منبع کاملاً اعتماد ندارید، ابتدا اسکریپت را بررسی کنید.
 
 ### اجرای آخرین نسخه در حال توسعه
 
@@ -125,7 +125,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager
 برای دانلود و بررسی Release ثابت پیش از اجرا:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.3/backhaul-manager.sh -o backhaul-manager.sh
+curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.4/backhaul-manager.sh -o backhaul-manager.sh
 bash -n backhaul-manager.sh
 less backhaul-manager.sh
 bash ./backhaul-manager.sh
@@ -137,10 +137,10 @@ bash ./backhaul-manager.sh
 
 ## روند راه‌اندازی
 
-1. روی سروری که نقش endpoint سمت ایران را دارد، Manager را اجرا و گزینه **Configure Iran server** را انتخاب کنید.
-2. منبع Backhaul را انتخاب کنید. `power0matin/Backhaul` گزینه پیش‌فرض پیشنهادی است و `Musixal/Backhaul` نیز در دسترس است.
-3. سمت خارج را به‌عنوان client تنظیم کنید و source/version، token، transport و control port سازگار را به کار ببرید.
-4. وضعیت و Diagnostics هر دو سمت را بررسی کنید. اگر می‌خواهید پیش از ساخت تانل مسیر را بسنجید، ابتدا Link Test را اجرا کنید.
+1. هرکدام از دو سمت ایران یا خارج را می‌توانید ابتدا کانفیگ کنید؛ ترتیب راه‌اندازی اجباری نیست.
+2. منبع و نسخه Backhaul، transport، control port و token یکسان و سازگار را در دو سمت انتخاب کنید. `power0matin/Backhaul` گزینه پیش‌فرض پیشنهادی است و `Musixal/Backhaul` نیز در دسترس است.
+3. سرویس سمت ایران پس از اجرا روی control port منتظر کلاینت می‌ماند. سرویس سمت خارج هم می‌تواند قبل از آماده‌شدن سرور ایران اجرا شود؛ تنظیمات حفظ می‌شود و Backhaul تا برقراری Handshake به‌صورت خودکار تلاش مجدد می‌کند.
+4. وضعیت و Diagnostics هر دو سمت را بررسی کنید. فعال بودن سرویس به معنی متصل بودن تونل نیست؛ Manager سلامت سرویس محلی و وضعیت اتصال تونل را جداگانه نمایش می‌دهد.
 5. پورت‌های لازم را در فایروال سیستم و security group ارائه‌دهنده بررسی کنید. Manager فقط راهنمایی می‌دهد و تغییری در قوانین فایروال اعمال نمی‌کند.
 
 ### منوی تعاملی

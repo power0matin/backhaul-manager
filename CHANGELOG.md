@@ -14,7 +14,7 @@ All notable changes to **Backhaul Manager** are documented in this file.
 - `tests/test-linktest.sh` (CI) and `tests/test-linktest-integration.sh` (optional, real binaries, loopback only).
 - Manager v3.1.0 operation lock (`flock`) so concurrent interactive/CLI writers cannot mutate the shared Backhaul state at the same time.
 - Explicit current-source recording (`--set-source` and **Backhaul maintenance → Record current source**) for installations whose existing binary provenance is not recorded.
-- PID-aware tunnel health verification: server health first verifies its control listener and waits for an authenticated client before requiring configured forwarding listeners; client health tracks the live peer/control-channel state instead of accepting `systemctl active` alone.
+- PID-aware service health verification: server health checks its local control listener and active forwarding listeners, while client health checks the local process independently from remote tunnel connectivity; the live control-channel state is reported separately.
 - Schema-2 backups that include detected root-level legacy configs, their restorable service state, and TLS material in addition to managed profiles.
 - Failure-injection regressions for systemd enable/stop failures, effective `ExecStart` overrides, transaction rollback, stale client control channels, TOML comments/literal strings, and managed+legacy backup validation.
 - Automatic discovery of valid root-level legacy Backhaul TOML configs (for example `config-2087.toml`) plus explicit, rollback-aware adoption into native named profiles.
@@ -115,6 +115,24 @@ All notable changes to **Backhaul Manager** are documented in this file.
 - Config, info, backup directory, and run-log permissions are restrictive by default.
 - User input that reaches TOML or release URLs is validated/escaped before use.
 
+## [3.2.4] - 2026-12-15
+
+### Fixed
+
+- Client setup no longer rolls back solely because the Iran-side server is offline or the control-channel handshake has not completed. A valid client configuration is saved and its systemd service remains enabled and active while Backhaul retries the remote connection.
+- Client service health now verifies local service/process health instead of requiring a live remote peer. Invalid local configuration, missing processes, service crashes, and failed systemd operations still fail verification and retain transactional rollback behavior.
+- Status and Diagnostics distinguish local service health from tunnel connectivity. An unavailable peer is reported as a waiting or retrying state, not as a failed installation.
+
+### Changed
+
+- Server and client setup can be performed in either order. The server can wait for a foreign client, and the foreign client can be prepared before the Iran-side endpoint is available.
+- Client startup messages and diagnostics explain that the configuration is retained and automatic reconnection continues until the authenticated control channel is established.
+
+### Tests
+
+- Added v3.2.4 regression coverage for client installation before server setup, service verification without a remote peer, independent connected/disconnected detection, stale handshake log handling, and local service failure cases.
+- Kept the v3.2.3 server-first regression suite and added the new v3.2.4 suite to Bash syntax, ShellCheck, and CI execution.
+
 ## [3.2.3] - 2026-11-25
 
 ### Fixed
@@ -167,6 +185,7 @@ Initial public release.
 See the [Roadmap](./README.md#roadmap) for `tcp`, `tcpmux`, `ws`/`wss`, `udp` transport support and a non-interactive/flag-driven mode.
 
 [1.0.0]: https://github.com/power0matin/backhaul-manager/releases/tag/v1.0.0
+[3.2.4]: https://github.com/power0matin/backhaul-manager/compare/v3.2.3...v3.2.4
 [3.2.3]: https://github.com/power0matin/backhaul-manager/compare/v3.2.2...v3.2.3
 [3.2.2]: https://github.com/power0matin/backhaul-manager/compare/v1.0.0...v3.2.2
-[Unreleased]: https://github.com/power0matin/backhaul-manager/compare/v3.2.3...HEAD
+[Unreleased]: https://github.com/power0matin/backhaul-manager/compare/v3.2.4...HEAD

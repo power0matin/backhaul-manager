@@ -46,7 +46,7 @@ Backhaul Manager configures and maintains both sides of a Backhaul reverse tunne
 
 It supports [`power0matin/Backhaul`](https://github.com/power0matin/Backhaul) and the [`Musixal/Backhaul`](https://github.com/Musixal/Backhaul) upstream. It can be used alongside Xray, V2Ray, Marzban, 3x-ui/Sanaei, Hiddify, and similar software, but **it does not configure those applications themselves**.
 
-> **Safety note:** Root privileges are required for installation and service-management operations. The recommended quick-start command is pinned to release `v3.2.2`, but release scripts are not cryptographically signed; review downloaded code before running it as root. The optional `main` command is unpinned and may contain unreleased changes. The manager never changes firewall rules automatically.
+> **Safety note:** Root privileges are required for installation and service-management operations. The recommended quick-start command is pinned to release `v3.2.4`, but release scripts are not cryptographically signed; review downloaded code before running it as root. The optional `main` command is unpinned and may contain unreleased changes. The manager never changes firewall rules automatically.
 
 ## Contents
 
@@ -104,10 +104,10 @@ The manager checks required commands and exits with an error if a mandatory depe
 
 ### One-command launch (recommended)
 
-Run this command from a root shell. It downloads the fixed `v3.2.2` release and opens the interactive Backhaul Manager menu:
+Run this command from a root shell. It downloads the fixed `v3.2.4` release and opens the interactive Backhaul Manager menu:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.3/backhaul-manager.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.4/backhaul-manager.sh)
 ```
 
 If you are logged in as a regular user, switch to a root login shell first:
@@ -118,7 +118,7 @@ sudo -i
 
 The command starts the Manager menu; it does **not** automatically install Backhaul or configure a tunnel. Choose **1** to configure the Iran-side server or **2** to configure the foreign-side client. Use menu option **11** to install or update the optional global `backhaul-manager` command.
 
-> This command is pinned to `v3.2.2` and will not automatically move to later releases. It executes the downloaded script immediately without a local review or syntax-check step. The release is not cryptographically signed, so inspect the script first if you do not fully trust the source.
+> This command is pinned to `v3.2.4` and will not automatically move to later releases. It executes the downloaded script immediately without a local review or syntax-check step. The release is not cryptographically signed, so inspect the script first if you do not fully trust the source.
 
 ### Latest development version
 
@@ -135,7 +135,7 @@ The `main` branch is not pinned to a release and can contain unreleased changes.
 To download and inspect the pinned release before execution:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.3/backhaul-manager.sh -o backhaul-manager.sh
+curl -fsSL https://raw.githubusercontent.com/power0matin/backhaul-manager/v3.2.4/backhaul-manager.sh -o backhaul-manager.sh
 bash -n backhaul-manager.sh
 less backhaul-manager.sh
 bash ./backhaul-manager.sh
@@ -147,10 +147,10 @@ After launching the Manager, use **Manager install / update** (menu option **11*
 
 ## Setup workflow
 
-1. Run the manager on the server that will act as the Iran-side endpoint and choose **Configure Iran server**.
-2. Choose a Backhaul release source. `power0matin/Backhaul` is the recommended default; `Musixal/Backhaul` is also available.
-3. Configure the foreign-side machine as the client using the corresponding source/version, token, transport, and control port.
-4. Check the status and diagnostics on both sides. Use Link Test first when you need to assess a path before creating a production tunnel.
+1. Configure either endpoint first: the Iran-side server and foreign-side client can be prepared in either order.
+2. Select compatible Backhaul sources/versions and use the same token, transport, and control port on both sides. `power0matin/Backhaul` is the recommended default; `Musixal/Backhaul` is also available.
+3. The Iran-side service starts its control listener and waits for a client. The foreign client can also be started before the Iran server exists; its configuration is retained and Backhaul keeps retrying until the control-channel handshake succeeds.
+4. Check Status and Diagnostics on both sides. An active service does not necessarily mean the tunnel is connected; the Manager reports local service health and tunnel connectivity separately. Use Link Test when you need to assess the path before production.
 5. Confirm the required ports in the host firewall and provider security group. The manager prints guidance but does not apply firewall changes.
 
 ### Interactive menu
