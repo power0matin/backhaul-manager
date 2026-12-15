@@ -1964,15 +1964,14 @@ client_control_channel_healthy() {
 # Report the live client-to-server control channel without making it a
 # prerequisite for a valid local service installation.
 client_control_channel_connected() {
-  local svc="$1" config_file="$2" pid endpoint port protocol
+  local svc="$1" config_file="$2" pid endpoint
   pid=$(service_main_pid "$svc") || return 1
   endpoint=$(config_value_from_file "$config_file" remote_addr 2>/dev/null || true)
   validate_endpoint "$endpoint" || return 1
-  port="${endpoint##*:}"; port="${port%]}"
-  protocol=$(control_protocol)
-  if check_connected_peer_for_pid "$port" "$protocol" "$pid"; then
-    return 0
-  fi
+
+  # An established TCP socket is not proof of an authenticated Backhaul
+  # control channel: the token handshake can still fail after connect().
+  # Require the client's successful control-channel log state instead.
   journalctl -u "$svc" "_PID=${pid}" -n 1000 --no-pager -o cat 2>/dev/null \
     | client_control_channel_healthy
 }

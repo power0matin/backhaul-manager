@@ -79,17 +79,15 @@ client_probe_bad_endpoint() (
 assert_failure "invalid client endpoint is rejected by local health validation" client_probe_bad_endpoint "$bad_endpoint_config"
 
 client_connection_state() (
-  local config_file="$1" peer="$2" log_text="$3"
+  local config_file="$1" log_text="$2"
   service_main_pid() { printf '4242'; }
-  check_connected_peer_for_pid() { [[ "$peer" == "yes" ]]; }
-  journalctl() { printf '%s\n' "$log_text"; }
+  journalctl() { printf '%s\\n' "$log_text"; }
   client_control_channel_connected backhaul.service "$config_file"
 )
-assert_success "live process-owned peer marks the control channel connected" client_connection_state "$client_config" yes ""
-assert_success "authenticated control-channel log marks the client connected" client_connection_state "$client_config" no "control channel established successfully"
-assert_failure "later control-channel failure clears stale connected log state" client_connection_state "$client_config" no $'control channel established successfully\nfailed to receive control channel response: EOF'
-assert_failure "no connection log and no live peer remains disconnected" client_connection_state "$client_config" no ""
-
+assert_success "authenticated control-channel log marks the client connected" client_connection_state "$client_config" "control channel established successfully"
+assert_failure "a TCP socket without a successful handshake is not a connected tunnel" client_connection_state "$client_config" "attempting to establish a new tcpmux control channel connection"
+assert_failure "later control-channel failure clears stale connected log state" client_connection_state "$client_config" $'control channel established successfully\\nfailed to receive control channel response: EOF'
+assert_failure "no authenticated control-channel log remains disconnected" client_connection_state "$client_config" ""
 start_client_without_remote() (
   CONFIG_FILE="$1"
   SERVICE_NAME="backhaul.service"
