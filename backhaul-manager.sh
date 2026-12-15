@@ -1961,8 +1961,8 @@ client_control_channel_healthy() {
   '
 }
 
-// Report the live client-to-server control channel without making it a
-// prerequisite for a valid local service installation.
+# Report the live client-to-server control channel without making it a
+# prerequisite for a valid local service installation.
 client_control_channel_connected() {
   local svc="$1" config_file="$2" pid endpoint port protocol
   pid=$(service_main_pid "$svc") || return 1
